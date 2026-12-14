@@ -65,7 +65,7 @@ fi
 
 "${privilege[@]}" install -Dm755 "$target_dir/release/knave-welcome" "$bin_dir/knave-welcome"
 "${privilege[@]}" install -Dm644 "$project_dir/data/de.knave.Welcome.desktop" "$app_dir/de.knave.Welcome.desktop"
-"${privilege[@]}" install -Dm644 "$project_dir/data/icons/knave-welcome.svg" "$icon_dir/de.knave.Welcome.svg"
+"${privilege[@]}" install -Dm644 "$project_dir/data/icons/knave-logo-dark.svg" "$icon_dir/de.knave.Welcome.svg"
 "${privilege[@]}" install -Dm644 "$project_dir/data/autostart/de.knave.Welcome.desktop" "$autostart_dir/de.knave.Welcome.desktop"
 
 if command -v update-desktop-database >/dev/null 2>&1; then

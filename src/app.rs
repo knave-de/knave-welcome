@@ -283,6 +283,10 @@ impl WelcomeApp {
         }
         self.render()
     }
+
+    pub fn is_light_theme(&self) -> bool {
+        self.light_theme
+    }
 }
 
 impl Application for WelcomeApp {
