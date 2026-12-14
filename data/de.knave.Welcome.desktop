@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Knave Welcome
+Comment=First-login guide and shortcut reference for the Knave desktop
+Exec=knave-welcome
+Icon=de.knave.Welcome
+Terminal=false
+Categories=Utility;Documentation;
+Keywords=welcome;guide;tour;shortcuts;help;knave;
+StartupNotify=true
+StartupWMClass=knave-welcome

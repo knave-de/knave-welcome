@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Knave Welcome
+Comment=Show the Knave first-login welcome guide once
+Exec=knave-welcome --first-login
+Icon=de.knave.Welcome
+Terminal=false
+NoDisplay=true
+OnlyShowIn=Knave;
+X-GNOME-Autostart-enabled=true
