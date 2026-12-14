@@ -28,11 +28,15 @@ pub const CHROMA_BASE: u64 = 320;
 pub const MODKEY_BASE: u64 = 330;
 pub const BTN_RESET_DEFAULTS: u64 = 340;
 pub const BTN_OPEN_SETTINGS: u64 = 341;
+pub const BTN_STAR_GITHUB: u64 = 342;
 
 pub const LINK_GETTING_STARTED: u64 = 400;
 pub const LINK_SHORTCUTS: u64 = 401;
 pub const LINK_CONFIG: u64 = 402;
 pub const LINK_GITHUB: u64 = 403;
+pub const LINK_STAR_GITHUB: u64 = 404;
+
+pub const GITHUB_REPO_URL: &str = "https://github.com/knave-de/knave";
 
 const ROOT_ID: u64 = 1;
 const HEADER_ID: u64 = 2;
@@ -366,7 +370,37 @@ fn page_welcome(ids: &mut IdGen, view: &PageView<'_>) -> Vec<Element> {
         })
         .collect(),
     );
-    vec![hero, shortcuts]
+    let star_link = Element::new(ids.next(), Widget::Panel)
+        .without_surface()
+        .layout(Layout {
+            flow: Flow::Row,
+            justify: Justify::Center,
+            align: Align::Center,
+            ..Default::default()
+        })
+        .children(vec![
+            Element::new(
+                LINK_STAR_GITHUB,
+                Widget::Link {
+                    label: "Star on GitHub".into(),
+                    target: GITHUB_REPO_URL.into(),
+                },
+            )
+            .layout(Layout::new().width(Length::Auto)),
+        ]);
+    let mut content = vec![hero, shortcuts, star_link];
+    if let Some(status) = view.status {
+        content.push(
+            Element::new(ids.next(), Widget::Text(status.into()))
+                .class(if view.status_is_error {
+                    "status-error"
+                } else {
+                    "status-notice"
+                })
+                .class("centered"),
+        );
+    }
+    content
 }
 
 pub const JUMP: u64 = 30;
@@ -397,6 +431,7 @@ fn page_navigation(ids: &mut IdGen, view: &PageView<'_>) -> Vec<Element> {
         },
         HeadingLevel::H3,
     )];
+    let mut explained_super = false;
     for (label, done, dispatches) in [
         (
             "Open Overview",
@@ -414,6 +449,11 @@ fn page_navigation(ids: &mut IdGen, view: &PageView<'_>) -> Vec<Element> {
             .filter_map(|d| view.shortcuts.keys_for(d, &[]))
             .collect();
         let keys = bindings.iter().map(|b| b.0).collect::<Vec<_>>().join(" / ");
+        let display_keys = if keys.is_empty() {
+            "Unbound".to_string()
+        } else {
+            annotate_first_super(&keys, &mut explained_super)
+        };
         let mut row = vec![];
         if view.live.connected {
             row.push(
@@ -423,11 +463,7 @@ fn page_navigation(ids: &mut IdGen, view: &PageView<'_>) -> Vec<Element> {
             );
         }
         row.push(Element::new(ids.next(), Widget::Text(label.into())));
-        row.push(key_badges(
-            ids,
-            if keys.is_empty() { "Unbound" } else { &keys },
-            bindings.iter().any(|b| b.1),
-        ));
+        row.push(key_badges(ids, &display_keys, bindings.iter().any(|b| b.1)));
         checks.push(
             Element::new(ids.next(), Widget::Panel)
                 .class("shortcut-row")
@@ -808,10 +844,17 @@ fn page_help(ids: &mut IdGen, view: &PageView<'_>) -> Vec<Element> {
     let mut content = vec![
         heading(ids, "Help & resources"),
         grid(ids, 2, cards),
-        Element::action_button(
-            BTN_OPEN_SETTINGS,
-            "Open Knave Settings",
-            ButtonVariant::Secondary,
+        grid(
+            ids,
+            2,
+            vec![
+                Element::action_button(
+                    BTN_OPEN_SETTINGS,
+                    "Open Knave Settings",
+                    ButtonVariant::Secondary,
+                ),
+                Element::action_button(BTN_STAR_GITHUB, "Star on GitHub", ButtonVariant::Secondary),
+            ],
         ),
     ];
     if let Some(status) = view.status {
@@ -852,6 +895,28 @@ fn shortcut_row_el(ids: &mut IdGen, row: &ShortcutRow) -> Element {
             Element::new(ids.next(), Widget::Text(row.label.clone())),
             key_badges(ids, &row.keys, row.custom),
         ])
+}
+
+fn annotate_first_super(keys: &str, explained: &mut bool) -> String {
+    if *explained {
+        return keys.to_string();
+    }
+    for (start, _) in keys.match_indices("Super") {
+        let left_ok = keys[..start]
+            .chars()
+            .next_back()
+            .is_none_or(|c| !c.is_ascii_alphanumeric());
+        let end = start + "Super".len();
+        let right_ok = keys[end..]
+            .chars()
+            .next()
+            .is_none_or(|c| !c.is_ascii_alphanumeric());
+        if left_ok && right_ok {
+            *explained = true;
+            return format!("{}Super (Windows key){}", &keys[..start], &keys[end..]);
+        }
+    }
+    keys.to_string()
 }
 
 fn key_badges(ids: &mut IdGen, keys: &str, custom: bool) -> Element {
@@ -958,5 +1023,121 @@ mod tests {
         assert!(demo.activate(COUNT));
         assert_eq!(demo.count, 3);
         assert_eq!(demo.split, 0.62);
+    }
+
+    fn collect_texts(element: &Element, out: &mut Vec<String>) {
+        if let Widget::Text(text) = &element.widget
+            && !text.is_empty()
+        {
+            out.push(text.clone());
+        }
+        for child in &element.children {
+            collect_texts(child, out);
+        }
+    }
+
+    #[test]
+    fn annotate_first_super_only_annotates_first_occurrence_and_page_navigation_uses_it() {
+        let mut explained = false;
+        assert_eq!(annotate_first_super("Alt", &mut explained), "Alt");
+        assert!(!explained);
+
+        assert_eq!(annotate_first_super("SuperKey", &mut explained), "SuperKey");
+        assert!(!explained);
+
+        assert_eq!(
+            annotate_first_super("Super", &mut explained),
+            "Super (Windows key)"
+        );
+        assert!(explained);
+        assert_eq!(
+            annotate_first_super("Super+Left / Super+Right", &mut explained),
+            "Super+Left / Super+Right"
+        );
+
+        let mut explained_compound = false;
+        assert_eq!(
+            annotate_first_super("Super+Left / Super+Right", &mut explained_compound),
+            "Super (Windows key)+Left / Super+Right"
+        );
+        assert!(explained_compound);
+
+        let cfg = knave_config::Config::default();
+        let settings = WelcomeSettings::from_config(&cfg);
+        let shortcuts = ShortcutsCatalog::from_config(&cfg);
+        let demo = Playground::new(settings.master_percent);
+        let live = LiveChecklist::default();
+        let view = PageView {
+            page: 1,
+            demo: &demo,
+            light_theme: false,
+            settings: &settings,
+            shortcuts: &shortcuts,
+            live: &live,
+            show_all_shortcuts: false,
+            status: None,
+            status_is_error: false,
+            config_warning: None,
+            logo_dark: None,
+            logo_light: None,
+        };
+        let root = build_scene_root(&view);
+        let mut texts = Vec::new();
+        collect_texts(&root, &mut texts);
+        assert!(texts.iter().any(|t| t == "Super (Windows key)"));
+        assert!(texts.iter().any(|t| t == "Super+Left / Super+Right"));
+    }
+
+    fn find_element(element: &Element, id: u64) -> Option<&Element> {
+        if element.id.0 == id {
+            return Some(element);
+        }
+        element
+            .children
+            .iter()
+            .find_map(|child| find_element(child, id))
+    }
+
+    #[test]
+    fn first_and_last_pages_expose_star_on_github() {
+        let cfg = knave_config::Config::default();
+        let settings = WelcomeSettings::from_config(&cfg);
+        let shortcuts = ShortcutsCatalog::from_config(&cfg);
+        let demo = Playground::new(settings.master_percent);
+        let live = LiveChecklist::default();
+
+        let first_view = PageView {
+            page: 0,
+            demo: &demo,
+            light_theme: false,
+            settings: &settings,
+            shortcuts: &shortcuts,
+            live: &live,
+            show_all_shortcuts: false,
+            status: None,
+            status_is_error: false,
+            config_warning: None,
+            logo_dark: None,
+            logo_light: None,
+        };
+        let first_root = build_scene_root(&first_view);
+        let first_link = find_element(&first_root, LINK_STAR_GITHUB)
+            .expect("first page should include Star on GitHub link");
+        assert!(matches!(
+            &first_link.widget,
+            Widget::Link { label, target } if label == "Star on GitHub" && target == GITHUB_REPO_URL
+        ));
+
+        let last_view = PageView {
+            page: 4,
+            ..first_view
+        };
+        let last_root = build_scene_root(&last_view);
+        let last_btn = find_element(&last_root, BTN_STAR_GITHUB)
+            .expect("last page should include Star on GitHub button");
+        assert!(matches!(
+            &last_btn.widget,
+            Widget::Button(label) if label == "Star on GitHub"
+        ));
     }
 }

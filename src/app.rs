@@ -15,9 +15,9 @@ use crate::{
     config::{self, ConfigStore, WelcomeSettings},
     live::{LiveChecklist, LiveWatcher},
     pages::{
-        self, BTN_BACK, BTN_NEXT_FINISH, BTN_OPEN_SETTINGS, BTN_RESET_DEFAULTS, CHROMA_BASE,
-        CONTRAST_BASE, MODKEY_BASE, PageView, SHOW_ALL_DISCLOSURE, STEP_BASE, STEP_COUNT,
-        STYLESHEET, THEME_MODE_BASE,
+        self, BTN_BACK, BTN_NEXT_FINISH, BTN_OPEN_SETTINGS, BTN_RESET_DEFAULTS, BTN_STAR_GITHUB,
+        CHROMA_BASE, CONTRAST_BASE, GITHUB_REPO_URL, MODKEY_BASE, PageView, SHOW_ALL_DISCLOSURE,
+        STEP_BASE, STEP_COUNT, STYLESHEET, THEME_MODE_BASE,
     },
     shortcuts::ShortcutsCatalog,
     state, theme,
@@ -423,6 +423,9 @@ impl Application for WelcomeApp {
             }
             Action::Activated(ElementId(BTN_OPEN_SETTINGS)) => {
                 self.open_settings_app()?;
+            }
+            Action::Activated(ElementId(BTN_STAR_GITHUB)) => {
+                self.open_external_link(GITHUB_REPO_URL, ctx)?;
             }
             Action::OpenLink(_, target) => {
                 self.open_external_link(&target, ctx)?;
