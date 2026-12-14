@@ -26,5 +26,5 @@ Before editing:
 
 ## Verification
 
-- Run `python3 scripts/check-dependencies.py --channel ci`, `python3 -m unittest scripts/test_check_dependencies.py`, `cargo fmt --all -- --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked`, and `cargo build --release --locked`.
+- Run `cargo fmt --all -- --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked`, and `cargo build --release --locked` (dependency policy runs via `knave-de/.github` shared CI).
 - Inspect `git diff --check` before committing.
