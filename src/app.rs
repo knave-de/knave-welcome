@@ -15,9 +15,9 @@ use crate::{
     config::{self, ConfigStore, WelcomeSettings},
     live::{LiveChecklist, LiveWatcher},
     pages::{
-        self, BTN_BACK, BTN_NEXT_FINISH, BTN_OPEN_SETTINGS, BTN_RESET_DEFAULTS, BTN_SKIP_CLOSE,
-        CHROMA_BASE, CONTRAST_BASE, MODKEY_BASE, PageView, SHOW_ALL_DISCLOSURE, STEP_BASE,
-        STEP_COUNT, STYLESHEET, THEME_MODE_BASE,
+        self, BTN_BACK, BTN_NEXT_FINISH, BTN_OPEN_SETTINGS, BTN_RESET_DEFAULTS, CHROMA_BASE,
+        CONTRAST_BASE, MODKEY_BASE, PageView, SHOW_ALL_DISCLOSURE, STEP_BASE, STEP_COUNT,
+        STYLESHEET, THEME_MODE_BASE,
     },
     shortcuts::ShortcutsCatalog,
     state, theme,
@@ -28,6 +28,7 @@ const APP_ID: &str = "de.knave.Welcome";
 pub struct WelcomeApp {
     scene: Scene,
     page: usize,
+    demo: pages::Playground,
     first_login: bool,
     seen_marker: Option<PathBuf>,
     store: ConfigStore,
@@ -63,9 +64,10 @@ impl WelcomeApp {
         let logo_dark = assets::logo_image(false);
         let logo_light = assets::logo_image(true);
 
+        let demo = pages::Playground::new(settings.master_percent);
         let view = PageView {
             page: 0,
-            first_login,
+            demo: &demo,
             light_theme,
             settings: &settings,
             shortcuts: &shortcuts,
@@ -83,6 +85,7 @@ impl WelcomeApp {
 
         Ok(Self {
             scene,
+            demo,
             page: 0,
             first_login,
             seen_marker,
@@ -106,7 +109,7 @@ impl WelcomeApp {
     fn render(&mut self) -> AppResult {
         let view = PageView {
             page: self.page,
-            first_login: self.first_login,
+            demo: &self.demo,
             light_theme: self.light_theme,
             settings: &self.settings,
             shortcuts: &self.shortcuts,
@@ -180,7 +183,8 @@ impl WelcomeApp {
         };
         self.refresh_shortcuts();
         if let Some(warning) = reload_notice {
-            self.status = Some(warning);
+            eprintln!("knave-welcome: {warning}");
+            self.status = Some("Saved settings. Desktop reload failed.".into());
             self.status_is_error = true;
         } else {
             self.status = Some(notice.into());
@@ -193,7 +197,8 @@ impl WelcomeApp {
         match self.store.save_welcome_settings(&candidate) {
             Ok(updated) => self.apply_saved_config(updated, notice),
             Err(error) => {
-                self.status = Some(error);
+                eprintln!("knave-welcome: {error}");
+                self.status = Some("Could not save your settings.".into());
                 self.status_is_error = true;
                 self.render()
             }
@@ -204,7 +209,8 @@ impl WelcomeApp {
         match self.store.reset_welcome_defaults() {
             Ok(updated) => self.apply_saved_config(updated, "Welcome settings reset to defaults."),
             Err(error) => {
-                self.status = Some(error);
+                eprintln!("knave-welcome: {error}");
+                self.status = Some("Could not save your settings.".into());
                 self.status_is_error = true;
                 self.render()
             }
@@ -349,9 +355,13 @@ impl Application for WelcomeApp {
             {
                 self.set_page((id - STEP_BASE) as usize)?;
             }
-            Action::Activated(ElementId(BTN_SKIP_CLOSE)) => {
-                self.close_window(ctx);
+            Action::Activated(ElementId(id)) if (pages::JUMP..pages::JUMP + 4).contains(&id) => {
+                self.set_page((id - pages::JUMP + 1) as usize)?
             }
+            Action::Activated(ElementId(id)) if self.page == 2 && self.demo.activate(id) => {
+                self.render()?
+            }
+            Action::ValueChanged(ElementId(pages::DIVIDER), value) => self.demo.split = value,
             Action::Activated(ElementId(BTN_BACK)) => {
                 if self.page > 0 {
                     self.set_page(self.page - 1)?;
@@ -366,6 +376,7 @@ impl Application for WelcomeApp {
             }
             Action::Toggled(ElementId(SHOW_ALL_DISCLOSURE), expanded) => {
                 self.show_all_shortcuts = expanded;
+                self.render()?;
             }
             Action::Activated(ElementId(id))
                 if (THEME_MODE_BASE..THEME_MODE_BASE + 3).contains(&id) =>
@@ -632,7 +643,7 @@ mod tests {
         for page in 0..STEP_COUNT {
             let view = PageView {
                 page,
-                first_login: true,
+                demo: &app.demo,
                 light_theme: false,
                 settings: &app.settings,
                 shortcuts: &app.shortcuts,

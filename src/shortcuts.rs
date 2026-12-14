@@ -205,153 +205,6 @@ impl ShortcutsCatalog {
             .map(|entry| (entry.keys.as_str(), entry.custom))
     }
 
-    pub fn terminal_shortcut(&self) -> Option<(&str, String, bool)> {
-        self.entries
-            .iter()
-            .find(|entry| {
-                entry.dispatch == "exec"
-                    && entry
-                        .args
-                        .first()
-                        .is_some_and(|cmd| is_terminal_binary(cmd))
-            })
-            .map(|entry| {
-                let program = entry.args.first().map(String::as_str).unwrap_or("terminal");
-                (
-                    entry.keys.as_str(),
-                    format!("Launch terminal ({program})"),
-                    entry.custom,
-                )
-            })
-    }
-
-    pub fn essential_groups(&self) -> Vec<ShortcutGroup> {
-        let mut desktop = Vec::new();
-        if let Some((keys, custom)) = self.keys_for("toggle-overview", &[]) {
-            desktop.push(ShortcutRow {
-                keys: keys.into(),
-                label: "Toggle Overview & launcher".into(),
-                custom,
-            });
-        }
-        if let Some((keys, label, custom)) = self.terminal_shortcut() {
-            desktop.push(ShortcutRow {
-                keys: keys.into(),
-                label,
-                custom,
-            });
-        }
-        if let Some((keys, custom)) = self.keys_for("lock", &[]) {
-            desktop.push(ShortcutRow {
-                keys: keys.into(),
-                label: "Lock screen".into(),
-                custom,
-            });
-        }
-
-        let mut windows = Vec::new();
-        for (dispatch, args, label) in [
-            ("close", &[][..], "Close focused window"),
-            ("toggle-floating", &[][..], "Toggle floating / tiled"),
-            ("toggle-maximize", &[][..], "Toggle maximize"),
-            ("minimize", &[][..], "Minimize window"),
-            ("restore-minimized", &[][..], "Restore minimized window"),
-            ("move-window", &["pointer"][..], "Move window / swap tile"),
-            (
-                "resize-window",
-                &["pointer"][..],
-                "Resize window / master split",
-            ),
-        ] {
-            if let Some((keys, custom)) = self.keys_for(dispatch, args) {
-                windows.push(ShortcutRow {
-                    keys: keys.into(),
-                    label: label.into(),
-                    custom,
-                });
-            }
-        }
-        if let (Some((dec_keys, dec_c)), Some((inc_keys, inc_c))) = (
-            self.keys_for("resize-master", &["-5"]),
-            self.keys_for("resize-master", &["5"]),
-        ) {
-            windows.push(ShortcutRow {
-                keys: format!("{dec_keys} / {inc_keys}"),
-                label: "Resize master split (-5% / +5%)".into(),
-                custom: dec_c || inc_c,
-            });
-        }
-        if let Some((keys, custom)) = self.keys_for("reset-master", &[]) {
-            windows.push(ShortcutRow {
-                keys: keys.into(),
-                label: "Reset master split".into(),
-                custom,
-            });
-        }
-
-        let mut workspaces = Vec::new();
-        if let (Some((prev_keys, prev_c)), Some((next_keys, next_c))) = (
-            self.keys_for("previous-workspace", &[]),
-            self.keys_for("next-workspace", &[]),
-        ) {
-            workspaces.push(ShortcutRow {
-                keys: format!("{prev_keys} / {next_keys}"),
-                label: "Previous / next workspace".into(),
-                custom: prev_c || next_c,
-            });
-        }
-        if let Some((keys, custom)) = self.keys_for("last-workspace", &[]) {
-            workspaces.push(ShortcutRow {
-                keys: keys.into(),
-                label: "Return to last active workspace".into(),
-                custom,
-            });
-        }
-        workspaces.extend(self.workspace_summary_rows());
-
-        let mut focus = Vec::new();
-        if let (Some((next_k, next_c)), Some((prev_k, prev_c))) = (
-            self.keys_for("focus-next", &[]),
-            self.keys_for("focus-previous", &[]),
-        ) {
-            focus.push(ShortcutRow {
-                keys: format!("{next_k} / {prev_k}"),
-                label: "Cycle focus forward / backward".into(),
-                custom: next_c || prev_c,
-            });
-        }
-        focus.extend(self.directional_row(
-            &["focus-left", "focus-down", "focus-up", "focus-right"],
-            "Focus left / down / up / right",
-        ));
-        focus.extend(self.directional_row(
-            &["move-left", "move-down", "move-up", "move-right"],
-            "Move window left / down / up / right",
-        ));
-
-        vec![
-            ShortcutGroup {
-                title: "Desktop & Overview",
-                rows: desktop,
-            },
-            ShortcutGroup {
-                title: "Windows & Tiling",
-                rows: windows,
-            },
-            ShortcutGroup {
-                title: "Focus & Movement",
-                rows: focus,
-            },
-            ShortcutGroup {
-                title: "Workspaces",
-                rows: workspaces,
-            },
-        ]
-        .into_iter()
-        .filter(|group| !group.rows.is_empty())
-        .collect()
-    }
-
     pub fn all_groups(&self) -> Vec<ShortcutGroup> {
         let mut result = Vec::new();
         let categories = [
@@ -398,72 +251,6 @@ impl ShortcutsCatalog {
             }
         }
         result
-    }
-
-    fn directional_row(&self, dispatches: &[&str; 4], label: &str) -> Option<ShortcutRow> {
-        let found: Vec<(&str, bool)> = dispatches
-            .iter()
-            .filter_map(|dispatch| self.keys_for(dispatch, &[]))
-            .collect();
-        if found.len() != 4 {
-            return None;
-        }
-        let custom = found.iter().any(|(_, is_custom)| *is_custom);
-        let keys = compact_chord_series(&found.iter().map(|(k, _)| *k).collect::<Vec<_>>());
-        Some(ShortcutRow {
-            keys,
-            label: label.into(),
-            custom,
-        })
-    }
-
-    fn workspace_summary_rows(&self) -> Vec<ShortcutRow> {
-        let mut rows = Vec::new();
-        if self.has_default_workspace_range("workspace", false) {
-            rows.push(ShortcutRow {
-                keys: format!("{}+1 .. {}+0", self.modkey, self.modkey),
-                label: "Switch to workspace 1–10".into(),
-                custom: false,
-            });
-        } else {
-            for entry in self
-                .entries
-                .iter()
-                .filter(|entry| entry.dispatch == "workspace" && entry.custom)
-            {
-                rows.push(ShortcutRow {
-                    keys: entry.keys.clone(),
-                    label: entry.description.clone(),
-                    custom: true,
-                });
-            }
-            rows.push(ShortcutRow {
-                keys: format!("{}+1 .. {}+0", self.modkey, self.modkey),
-                label: "Switch to numbered workspace".into(),
-                custom: false,
-            });
-        }
-
-        if self.has_default_workspace_range("move-to-workspace", true) {
-            rows.push(ShortcutRow {
-                keys: format!("{}+Shift+1 .. {}+Shift+0", self.modkey, self.modkey),
-                label: "Move window to workspace 1–10".into(),
-                custom: false,
-            });
-        } else {
-            for entry in self
-                .entries
-                .iter()
-                .filter(|entry| entry.dispatch == "move-to-workspace" && entry.custom)
-            {
-                rows.push(ShortcutRow {
-                    keys: entry.keys.clone(),
-                    label: entry.description.clone(),
-                    custom: true,
-                });
-            }
-        }
-        rows
     }
 
     fn workspace_rows_for_full_list(&self) -> Vec<ShortcutRow> {
@@ -526,24 +313,6 @@ impl ShortcutsCatalog {
             })
         })
     }
-}
-
-fn compact_chord_series(chords: &[&str]) -> String {
-    let split: Vec<(&str, &str)> = chords
-        .iter()
-        .map(|chord| match chord.rsplit_once('+') {
-            Some((prefix, tail)) => (prefix, tail),
-            None => ("", *chord),
-        })
-        .collect();
-    if let Some((first_prefix, _)) = split.first()
-        && !first_prefix.is_empty()
-        && split.iter().all(|(prefix, _)| prefix == first_prefix)
-    {
-        let tails: Vec<&str> = split.iter().map(|(_, tail)| *tail).collect();
-        return format!("{first_prefix}+{}", tails.join(" / "));
-    }
-    chords.join(" / ")
 }
 
 fn is_terminal_binary(cmd: &str) -> bool {
@@ -760,7 +529,11 @@ fn describe_binding(dispatch: &str, args: &[String]) -> String {
             } else if args.is_empty() {
                 "Run command".into()
             } else {
-                format!("Run {}", args.join(" "))
+                if is_terminal_binary(&args[0]) {
+                    "Launch terminal".into()
+                } else {
+                    "Launch application".into()
+                }
             }
         }
         other => other.to_string(),
@@ -881,8 +654,8 @@ mod tests {
             Some(("Alt", false))
         );
         assert_eq!(
-            catalog.terminal_shortcut(),
-            Some(("Alt+Return", "Launch terminal (foot)".into(), true))
+            catalog.keys_for("exec", &["foot"]),
+            Some(("Alt+Return", true))
         );
     }
 
@@ -915,8 +688,8 @@ mod tests {
             Some(("Alt+V", false))
         );
         assert_eq!(
-            catalog.terminal_shortcut(),
-            Some(("Alt+Return", "Launch terminal (alacritty)".into(), true))
+            catalog.keys_for("exec", &["alacritty"]),
+            Some(("Alt+Return", true))
         );
         let all = catalog.all_groups();
         let custom_group = all

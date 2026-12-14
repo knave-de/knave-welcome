@@ -6,7 +6,7 @@
 
 1. **Welcome** — Overview of Knave and what the short guide covers.
 2. **Desktop navigation** — Overview launcher, workspaces, status bar position, configured touchpad gestures, and live practice checks.
-3. **Window management & shortcuts** — Master-stack layout guide, live floating practice check, and your actual configured shortcuts (with custom overrides highlighted).
+3. **Window management & shortcuts** — Interactive tiling playground with a draggable divider, floating and maximized windows, and an expandable list of configured shortcuts.
 4. **Optional customisation** — Instant-apply theme mode, contrast, color accent, and primary modifier (`Super` / `Alt`), plus a scoped **Reset to defaults** control and link to **Knave Settings**.
 5. **Help & resources** — Links to Getting Started, Keyboard Shortcuts, Configuration Guide, and GitHub.
 

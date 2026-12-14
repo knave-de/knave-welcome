@@ -15,7 +15,6 @@ use crate::{
 pub const STEP_COUNT: usize = 5;
 
 pub const STEP_BASE: u64 = 10;
-pub const BTN_SKIP_CLOSE: u64 = 21;
 pub const BTN_BACK: u64 = 23;
 pub const BTN_NEXT_FINISH: u64 = 24;
 pub const PAGE_SCROLL_BASE: u64 = 100;
@@ -53,11 +52,11 @@ pub const STYLESHEET: &str = "
 .welcome-header {
     background-color: var(--surface-raised);
     border-bottom: 1px solid var(--border);
-    padding: 10px 20px;
+    padding: 6px 16px;
 }
 .step-pill {
     text-align: center;
-    padding: 7px 10px;
+    padding: 3px 4px;
     border-radius: 8px;
     font-size: 13px;
     font-weight: 500;
@@ -70,7 +69,7 @@ pub const STYLESHEET: &str = "
 .welcome-footer {
     background-color: var(--surface-raised);
     border-top: 1px solid var(--border);
-    padding: 12px 20px;
+    padding: 8px 16px;
 }
 .welcome-card {
     background-color: var(--surface-raised);
@@ -120,17 +119,12 @@ pub const STYLESHEET: &str = "
     font-weight: 600;
     color: var(--text-accent);
 }
-.check-done {
-    color: var(--success);
-    font-weight: 700;
-}
-.check-pending {
-    color: var(--text-secondary);
-}
+.centered { text-align: center; }
+.check-done { color: var(--success); font-weight: 600; }
 .shortcut-row {
     background-color: var(--surface);
     border-radius: 8px;
-    padding: 8px 12px;
+    padding: 5px 12px;
 }
 .diagram-frame {
     background-color: var(--surface-sunken);
@@ -138,21 +132,21 @@ pub const STYLESHEET: &str = "
     border-radius: 10px;
     padding: 10px;
 }
-.diagram-master {
-    background-color: var(--surface-selected);
-    border: 1px solid var(--accent);
-    border-radius: 8px;
-    padding: 10px;
+.divider { background-color: var(--border-strong); border-radius: 4px; }
+.pane {
+ text-align: center;
+ border: 1px solid var(--border-strong);
+ border-radius: 8px;
+ background-color: var(--surface-raised);
+ padding: 2px;
 }
-.diagram-tile {
-    background-color: var(--surface-raised);
-    border: 1px solid var(--border-strong);
-    border-radius: 8px;
-    padding: 8px;
+.pane:selected {
+ background-color: var(--surface-selected);
+ border: 2px solid var(--accent);
 }
 .option-pill {
     text-align: center;
-    padding: 7px 12px;
+    padding: 2px 10px;
     border-radius: 8px;
 }
 .status-notice {
@@ -172,7 +166,7 @@ pub const STYLESHEET: &str = "
 
 pub struct PageView<'a> {
     pub page: usize,
-    pub first_login: bool,
+    pub demo: &'a Playground,
     pub light_theme: bool,
     pub settings: &'a WelcomeSettings,
     pub shortcuts: &'a ShortcutsCatalog,
@@ -263,7 +257,6 @@ pub fn build_scene_root(view: &PageView<'_>) -> Element {
                 .children(body),
         ]);
 
-    let skip_label = if view.first_login { "Skip" } else { "Close" };
     let mut back_btn = Element::action_button(BTN_BACK, "Back", ButtonVariant::Secondary)
         .layout(Layout::new().width(Length::Px(96.0)));
     back_btn.enabled = view.page > 0;
@@ -288,10 +281,6 @@ pub fn build_scene_root(view: &PageView<'_>) -> Element {
                     ..Default::default()
                 })
                 .children(vec![
-                    Element::action_button(BTN_SKIP_CLOSE, skip_label, ButtonVariant::Ghost)
-                        .layout(Layout::new().width(Length::Px(96.0))),
-                    Element::spacer(ids.next())
-                        .layout(Layout::new().width(Length::Fill).height(Length::Px(1.0))),
                     Element::caption(
                         STEP_COUNTER_ID,
                         format!("Step {} of {}", view.page + 1, STEP_COUNT),
@@ -344,27 +333,12 @@ fn page_welcome(ids: &mut IdGen, view: &PageView<'_>) -> Vec<Element> {
             ),
         );
     }
-    hero_children.push(Element::heading(
-        ids.next(),
-        "Welcome to Knave",
-        HeadingLevel::H1,
-    ));
-    hero_children.push(
-        Element::new(
-            ids.next(),
-            Widget::Text(
-                "A focused tiling Wayland desktop designed for keyboard speed, calm workspaces, and clean defaults."
-                    .into(),
-            ),
-        )
-        .class("muted")
-        .layout(Layout::new().max_width(540.0)),
-    );
+    hero_children
+        .push(Element::heading(ids.next(), "Welcome to Knave", HeadingLevel::H1).class("centered"));
     hero_children.push(
         Element::badge(ids.next(), format!("Knave Welcome {DISPLAY_VERSION}"))
             .class("version-badge"),
     );
-
     let hero = Element::new(ids.next(), Widget::Panel)
         .class("hero-card")
         .layout(Layout {
@@ -375,339 +349,328 @@ fn page_welcome(ids: &mut IdGen, view: &PageView<'_>) -> Vec<Element> {
         })
         .children(hero_children);
 
-    let overview_grid = Element::new(ids.next(), Widget::Panel)
+    let shortcuts = grid(
+        ids,
+        2,
+        [
+            "Explore the desktop",
+            "Try window tiling",
+            "Choose your style",
+            "Find help",
+        ]
+        .into_iter()
+        .enumerate()
+        .map(|(i, label)| {
+            Element::action_button(JUMP + i as u64, label, ButtonVariant::Secondary)
+                .layout(Layout::new().height(Length::Px(48.)))
+        })
+        .collect(),
+    );
+    vec![hero, shortcuts]
+}
+
+pub const JUMP: u64 = 30;
+
+fn grid(ids: &mut IdGen, columns: usize, children: Vec<Element>) -> Element {
+    Element::new(ids.next(), Widget::Panel)
         .without_surface()
         .layout(Layout {
-            flow: Flow::Grid { columns: 2 },
-            gap: 10.0,
+            flow: Flow::Grid { columns },
+            gap: 8.,
             ..Default::default()
         })
-        .children(vec![
-            summary_card(
-                ids,
-                "Desktop navigation",
-                "Open Overview to launch apps, switch workspaces, and check status controls.",
-            ),
-            summary_card(
-                ids,
-                "Windows & shortcuts",
-                "Master-stack tiling with your real active shortcuts ready at a glance.",
-            ),
-            summary_card(
-                ids,
-                "Optional customisation",
-                "Pick light or dark appearance and choose Super or Alt as your main modifier.",
-            ),
-            summary_card(
-                ids,
-                "Help & resources",
-                "Browse documentation and shortcuts anytime, or reopen this guide from Overview.",
-            ),
-        ]);
+        .children(children)
+}
 
-    let footer_hint = Element::caption(
-        ids.next(),
-        "Use Back and Next or Left/Right arrow keys to move through the guide. Skip anytime — you can reopen Knave Welcome from Overview whenever you want.",
-    )
-    .class("muted");
-
-    vec![hero, overview_grid, footer_hint]
+fn heading(ids: &mut IdGen, title: &str) -> Element {
+    Element::heading(ids.next(), title, HeadingLevel::H1)
 }
 
 fn page_navigation(ids: &mut IdGen, view: &PageView<'_>) -> Vec<Element> {
-    let overview_key = view
-        .shortcuts
-        .keys_for("toggle-overview", &[])
-        .unwrap_or(("Super", false));
-    let prev_ws = view
-        .shortcuts
-        .keys_for("previous-workspace", &[])
-        .map(|(k, c)| (k.to_string(), c));
-    let next_ws = view
-        .shortcuts
-        .keys_for("next-workspace", &[])
-        .map(|(k, c)| (k.to_string(), c));
-    let ws_arrow_keys = match (prev_ws, next_ws) {
-        (Some((p, pc)), Some((n, nc))) => (format!("{p} / {n}"), pc || nc),
-        _ => (
-            format!(
-                "{}+Left / {}+Right",
-                view.shortcuts.modkey, view.shortcuts.modkey
-            ),
-            false,
+    let title = heading(ids, "Desktop navigation");
+    let mut checks = vec![Element::heading(
+        ids.next(),
+        if view.live.connected {
+            "Try it live"
+        } else {
+            "Desktop shortcuts"
+        },
+        HeadingLevel::H3,
+    )];
+    for (label, done, dispatches) in [
+        (
+            "Open Overview",
+            view.live.tried_overview,
+            &["toggle-overview"][..],
         ),
-    };
-    let last_ws = view
-        .shortcuts
-        .keys_for("last-workspace", &[])
-        .unwrap_or(("Super+`", false));
-
-    let header = page_heading(
-        ids,
-        "Desktop navigation",
-        "Move smoothly between Overview, workspaces, status controls, and touchpad gestures.",
-    );
-
-    let live_status = if view.live.connected {
-        "Live desktop connected — try these actions now:"
-    } else {
-        "Live checks activate automatically when running inside a Knave session:"
-    };
-
-    let live_card = Element::new(ids.next(), Widget::Panel)
-        .class("live-card")
-        .layout(Layout::new().gap(8.0))
-        .children(vec![
+        (
+            "Switch workspace",
+            view.live.tried_workspace_switch,
+            &["previous-workspace", "next-workspace"][..],
+        ),
+    ] {
+        let bindings: Vec<_> = dispatches
+            .iter()
+            .filter_map(|d| view.shortcuts.keys_for(d, &[]))
+            .collect();
+        let keys = bindings.iter().map(|b| b.0).collect::<Vec<_>>().join(" / ");
+        let mut row = vec![];
+        if view.live.connected {
+            row.push(
+                Element::badge(ids.next(), if done { "Done" } else { "Try" })
+                    .class(if done { "check-done" } else { "version-badge" })
+                    .layout(Layout::new().width(Length::Px(66.))),
+            );
+        }
+        row.push(Element::new(ids.next(), Widget::Text(label.into())));
+        row.push(key_badges(
+            ids,
+            if keys.is_empty() { "Unbound" } else { &keys },
+            bindings.iter().any(|b| b.1),
+        ));
+        checks.push(
             Element::new(ids.next(), Widget::Panel)
-                .without_surface()
+                .class("shortcut-row")
                 .layout(Layout {
                     flow: Flow::Row,
                     align: Align::Center,
-                    justify: Justify::SpaceBetween,
+                    gap: 12.,
                     ..Default::default()
                 })
-                .children(vec![
-                    Element::heading(ids.next(), "Try it live", HeadingLevel::H3),
-                    Element::caption(ids.next(), live_status).class("muted"),
-                ]),
-            live_check_row(
-                ids,
-                view.live.tried_overview,
-                "Open Overview & app launcher",
-                overview_key.0,
-                overview_key.1,
-            ),
-            live_check_row(
-                ids,
-                view.live.tried_workspace_switch,
-                "Switch to another workspace",
-                &ws_arrow_keys.0,
-                ws_arrow_keys.1,
-            ),
-        ]);
-
-    let bar_position = match view.settings.bar_position {
-        BarPosition::Top => "top edge",
-        BarPosition::Bottom => "bottom edge",
+                .children(row),
+        );
+    }
+    let live = Element::new(ids.next(), Widget::Panel)
+        .class("live-card")
+        .children(checks);
+    let bar = match view.settings.bar_position {
+        BarPosition::Top => "Top bar",
+        BarPosition::Bottom => "Bottom bar",
     };
+    let gestures = describe_gestures(view.settings);
+    let cards = [
+        ("Overview", "Click a dock icon to launch an app."),
+        ("Workspaces", "Drag windows between previews."),
+        (bar, "Click status icons for Quick Settings."),
+        ("Three-finger swipes", gestures.as_str()),
+    ]
+    .into_iter()
+    .map(|(label, hint)| {
+        Element::new(ids.next(), Widget::Panel)
+            .class("welcome-card")
+            .layout(Layout::new().gap(3.))
+            .children(vec![
+                Element::heading(ids.next(), label, HeadingLevel::H3),
+                Element::new(ids.next(), Widget::Text(hint.into())).class("muted"),
+            ])
+    })
+    .collect();
+    vec![title, live, grid(ids, 2, cards)]
+}
 
-    let gesture_text = describe_gestures(view.settings);
+pub const DIVIDER: u64 = 50;
+const PANE: u64 = 51;
+const SWAP: u64 = 54;
+const FLOAT: u64 = 55;
+const MAXIMIZE: u64 = 56;
+const COUNT: u64 = 57;
 
-    let cards = Element::new(ids.next(), Widget::Panel)
-        .without_surface()
-        .layout(Layout {
-            flow: Flow::Grid { columns: 2 },
-            gap: 12.0,
-            ..Default::default()
-        })
-        .children(vec![
-            feature_card(
-                ids,
-                "Overview & launcher",
-                "Search installed apps, inspect workspace previews, drag windows between workspaces, or click the pinned dock.",
-                Some((overview_key.0, overview_key.1)),
-            ),
-            feature_card(
-                ids,
-                "Workspaces",
-                &format!(
-                    "Jump to workspaces 1–10 with {}+1..0, or return with {}. Dynamic workspaces keep one empty slot ready.",
-                    view.shortcuts.modkey, last_ws.0
-                ),
-                Some((&ws_arrow_keys.0, ws_arrow_keys.1)),
-            ),
-            feature_card(
-                ids,
-                "Status bar & Quick Settings",
-                &format!(
-                    "The status bar is currently pinned to the {bar_position}. Click the tray or status icons for volume, brightness, Wi-Fi, Night Light, and power."
-                ),
-                None,
-            ),
-            feature_card(ids, "Touchpad gestures", &gesture_text, None),
-        ]);
-
-    vec![header, live_card, cards]
+#[derive(Debug)]
+pub struct Playground {
+    pub split: f64,
+    order: [usize; 3],
+    selected: usize,
+    floating: bool,
+    maximized: bool,
+    count: usize,
+}
+impl Playground {
+    pub fn new(percent: u8) -> Self {
+        Self {
+            split: f64::from(percent) / 100.,
+            order: [0, 1, 2],
+            selected: 0,
+            floating: false,
+            maximized: false,
+            count: 3,
+        }
+    }
+    pub fn activate(&mut self, id: u64) -> bool {
+        match id {
+            PANE..SWAP if !self.floating && !self.maximized => self.selected = (id - PANE) as usize,
+            SWAP if !self.floating && !self.maximized => {
+                let index = self.order.iter().position(|&w| w == self.selected).unwrap();
+                self.order.swap(0, index.max(1));
+            }
+            FLOAT if !self.maximized => self.floating = !self.floating,
+            MAXIMIZE => self.maximized = !self.maximized,
+            COUNT if !self.maximized && !self.floating => {
+                self.count = 5 - self.count;
+                if !self.order[..self.count].contains(&self.selected) {
+                    self.selected = self.order[0];
+                }
+            }
+            _ => return false,
+        }
+        true
+    }
+    fn pane(&self, id: usize, role: &str) -> Element {
+        let name = ["Notes", "Files", "Web"][id];
+        let mut pane = Element::new(
+            PANE + id as u64,
+            Widget::Selectable {
+                label: format!("{name} · {role}"),
+                selected: id == self.selected,
+            },
+        )
+        .class("pane")
+        .layout(Layout::new().height(Length::Fill));
+        pane.enabled = !self.floating || self.selected == id;
+        pane
+    }
+    fn workspace(&self, ids: &mut IdGen) -> Element {
+        let mut layers = vec![];
+        if self.maximized {
+            layers.push(self.pane(self.selected, "Maximized"));
+        } else {
+            let tiled: Vec<_> = self.order[..self.count]
+                .iter()
+                .copied()
+                .filter(|&id| !self.floating || id != self.selected)
+                .collect();
+            let master = self.pane(tiled[0], "Master");
+            if tiled.len() > 1 {
+                let stack = Element::new(ids.next(), Widget::Panel)
+                    .without_surface()
+                    .layout(Layout::new().height(Length::Fill).gap(6.))
+                    .children(
+                        tiled[1..]
+                            .iter()
+                            .map(|&id| self.pane(id, "Stack"))
+                            .collect(),
+                    );
+                let mut split = Element::split_view(
+                    ids.next(),
+                    DIVIDER,
+                    master,
+                    stack,
+                    Orientation::Horizontal,
+                    self.split,
+                    160.,
+                )
+                .expect("finite playground split");
+                split.layout.height = Length::Fill;
+                split.children[1].classes.push("divider".into());
+                layers.push(split);
+            } else {
+                layers.push(master);
+            }
+            if self.floating {
+                layers.push(self.pane(self.selected, "Floating").layout(Layout {
+                    width: Length::Px(204.),
+                    height: Length::Px(44.),
+                    offset: [0., 38.],
+                    ..Default::default()
+                }));
+            }
+        }
+        Element::new(ids.next(), Widget::Panel)
+            .class("diagram-frame")
+            .layout(Layout {
+                flow: Flow::Overlay,
+                align: Align::Center,
+                height: Length::Px(148.),
+                ..Default::default()
+            })
+            .children(layers)
+    }
 }
 
 fn page_windows(ids: &mut IdGen, view: &PageView<'_>) -> Vec<Element> {
-    let header = page_heading(
-        ids,
-        "Window management & shortcuts",
-        "New windows tile automatically into a master-stack layout. Drag dividers or use your active shortcuts below.",
-    );
-
-    let master_pct = view.settings.master_percent.clamp(10, 90);
-    let stack_pct = 100 - master_pct;
-    let master_frac = f32::from(master_pct) / 100.0;
-
-    let toggle_float = view
-        .shortcuts
-        .keys_for("toggle-floating", &[])
-        .unwrap_or(("Super+V", false));
-    let toggle_max = view
-        .shortcuts
-        .keys_for("toggle-maximize", &[])
-        .unwrap_or(("Super+F", false));
-    let minimize = view
-        .shortcuts
-        .keys_for("minimize", &[])
-        .unwrap_or(("Super+M", false));
-
-    let diagram = Element::new(ids.next(), Widget::Panel)
-        .class("welcome-card")
-        .layout(Layout::new().gap(8.0))
-        .children(vec![
-            Element::heading(ids.next(), "Master-stack layout", HeadingLevel::H3),
-            Element::new(ids.next(), Widget::Panel)
-                .class("diagram-frame")
-                .layout(Layout {
-                    flow: Flow::Row,
-                    height: Length::Px(96.0),
-                    gap: 6.0,
-                    ..Default::default()
-                })
-                .children(vec![
-                    Element::new(ids.next(), Widget::Panel)
-                        .class("diagram-master")
-                        .layout(Layout {
-                            width: Length::Percent(master_frac),
-                            height: Length::Fill,
-                            justify: Justify::Center,
-                            align: Align::Center,
-                            ..Default::default()
-                        })
-                        .children(vec![Element::new(
-                            ids.next(),
-                            Widget::Text(format!("Master ({master_pct}%)")),
-                        )]),
-                    Element::new(ids.next(), Widget::Panel)
-                        .without_surface()
-                        .layout(Layout {
-                            width: Length::Fill,
-                            height: Length::Fill,
-                            flow: Flow::Column,
-                            gap: 8.0,
-                            ..Default::default()
-                        })
-                        .children(vec![
-                            Element::new(ids.next(), Widget::Panel)
-                                .class("diagram-tile")
-                                .layout(Layout {
-                                    width: Length::Fill,
-                                    height: Length::Fill,
-                                    justify: Justify::Center,
-                                    align: Align::Center,
-                                    ..Default::default()
-                                })
-                                .children(vec![Element::new(
-                                    ids.next(),
-                                    Widget::Text(format!("Stack 1 ({stack_pct}%)")),
-                                )]),
-                            Element::new(ids.next(), Widget::Panel)
-                                .class("diagram-tile")
-                                .layout(Layout {
-                                    width: Length::Fill,
-                                    height: Length::Fill,
-                                    justify: Justify::Center,
-                                    align: Align::Center,
-                                    ..Default::default()
-                                })
-                                .children(vec![Element::new(
-                                    ids.next(),
-                                    Widget::Text("Stack 2".into()),
-                                )]),
-                        ]),
-                ]),
-            Element::caption(
-                ids.next(),
-                format!(
-                    "Drag the divider between panes to resize. Use {} to float or tile a window, {} to maximize, or {} to minimize to Overview.",
-                    toggle_float.0, toggle_max.0, minimize.0
-                ),
-            )
-            .class("muted"),
-        ]);
-
-    let practice_card = Element::new(ids.next(), Widget::Panel)
-        .class("live-card")
-        .layout(Layout::new().gap(8.0))
-        .children(vec![
-            Element::heading(ids.next(), "Try it live", HeadingLevel::H3),
-            live_check_row(
-                ids,
-                view.live.tried_toggle_floating,
-                "Float or tile this welcome window",
-                toggle_float.0,
-                toggle_float.1,
-            ),
-        ]);
-
-    let source_caption = if view.shortcuts.from_live_compositor {
-        format!(
-            "Showing active desktop shortcuts (primary modifier: {}). Custom overrides are tagged.",
-            view.shortcuts.modkey
-        )
+    let d = view.demo;
+    let normal = !d.floating && !d.maximized;
+    let actions = [
+        (SWAP, "Swap", normal),
+        (
+            FLOAT,
+            if d.floating { "Tile" } else { "Float" },
+            !d.maximized,
+        ),
+        (
+            MAXIMIZE,
+            if d.maximized { "Restore" } else { "Maximize" },
+            true,
+        ),
+        (
+            COUNT,
+            if d.count == 3 {
+                "Remove last"
+            } else {
+                "Add window"
+            },
+            normal,
+        ),
+    ]
+    .into_iter()
+    .map(|(id, label, enabled)| {
+        let mut button = Element::action_button(id, label, ButtonVariant::Secondary);
+        button.enabled = enabled;
+        button
+    })
+    .collect();
+    let hint = if d.maximized {
+        "Restore to return to the previous layout."
+    } else if d.floating {
+        "Tile the floating window to put it back in the layout."
     } else {
-        format!(
-            "Showing configured shortcuts (primary modifier: {}).",
-            view.shortcuts.modkey
-        )
+        "Click a window to select it. Drag the divider to resize."
     };
-
-    let essential_header = Element::new(ids.next(), Widget::Panel)
+    let mut content = vec![
+        heading(ids, "Window playground"),
+        d.workspace(ids),
+        grid(ids, 4, actions),
+        Element::new(ids.next(), Widget::Text(hint.into())).class("muted"),
+        Element::new(
+            ids.next(),
+            Widget::Text(
+                "Desktop titlebars: drag to move, or click to minimize, maximize or close.".into(),
+            ),
+        )
+        .class("muted"),
+    ];
+    let groups = if view.show_all_shortcuts {
+        view.shortcuts
+            .all_groups()
+            .iter()
+            .map(|g| shortcut_group_card(ids, g))
+            .collect()
+    } else {
+        vec![]
+    };
+    let body = Element::new(SHOW_ALL_BODY, Widget::Panel)
         .without_surface()
-        .layout(Layout::new().gap(4.0))
-        .children(vec![
-            Element::heading(ids.next(), "Essential shortcuts", HeadingLevel::H2),
-            Element::caption(ids.next(), source_caption).class("muted"),
-        ]);
-
-    let mut content = vec![header, diagram, practice_card, essential_header];
-
-    let essential_groups = view.shortcuts.essential_groups();
-    for group in &essential_groups {
-        content.push(shortcut_group_card(ids, group));
-    }
-
-    let all_groups = view.shortcuts.all_groups();
-    let all_body = Element::new(SHOW_ALL_BODY, Widget::Panel)
-        .without_surface()
-        .layout(Layout::new().gap(10.0))
-        .children(
-            all_groups
-                .iter()
-                .map(|group| shortcut_group_card(ids, group))
-                .collect(),
-        );
-    let expander = Element::expander(
+        .children(groups);
+    content.push(Element::expander(
         SHOW_ALL_EXPANDER,
         SHOW_ALL_DISCLOSURE,
-        "Show all shortcuts (including screenshots, media & custom bindings)",
-        all_body,
+        if view.shortcuts.from_live_compositor {
+            "Keyboard shortcuts · Live"
+        } else {
+            "Keyboard shortcuts"
+        },
+        body,
         view.show_all_shortcuts,
-    );
-    content.push(expander);
-
+    ));
     content
 }
 
 fn page_customise(ids: &mut IdGen, view: &PageView<'_>) -> Vec<Element> {
-    let header = page_heading(
-        ids,
-        "Optional customisation",
-        "Choose your preferred look and primary modifier. Selections save and apply immediately.",
-    );
-
+    let header = heading(ids, "Customise");
     let mut content = vec![header];
 
-    if let Some(warning) = view.config_warning {
+    if view.config_warning.is_some() {
         content.push(
-            Element::alert(
-                ids.next(),
-                format!("Existing settings could not be loaded cleanly: {warning}"),
-            )
-            .class("status-error"),
+            Element::alert(ids.next(), "Could not load your settings.").class("status-error"),
         );
     }
 
@@ -749,43 +712,20 @@ fn page_customise(ids: &mut IdGen, view: &PageView<'_>) -> Vec<Element> {
         ],
     );
 
-    let appearance_card = Element::new(ids.next(), Widget::Panel)
-        .class("welcome-card")
-        .layout(Layout::new().gap(8.0))
-        .children(vec![
-            Element::heading(ids.next(), "Appearance", HeadingLevel::H3),
-            mode_row,
-            contrast_row,
-            chroma_row,
-        ]);
-
     let modkey_row = selector_row(
         ids,
-        "Primary modifier (MOD)",
+        "Primary modifier",
         MODKEY_BASE,
         &[
             ("Super", view.settings.modkey.eq_ignore_ascii_case("Super")),
             ("Alt", view.settings.modkey.eq_ignore_ascii_case("Alt")),
         ],
     );
-    let modkey_hint = Element::caption(
-        ids.next(),
-        format!(
-            "Shortcuts using MOD currently expand as {} (for example {}+Q, {}+V, {}+1..0).",
-            view.settings.modkey, view.settings.modkey, view.settings.modkey, view.settings.modkey
-        ),
-    )
-    .class("muted");
-
-    let modkey_card = Element::new(ids.next(), Widget::Panel)
-        .class("welcome-card")
-        .layout(Layout::new().gap(8.0))
-        .children(vec![
-            Element::heading(ids.next(), "Primary modifier", HeadingLevel::H3),
-            modkey_row,
-            modkey_hint,
-        ]);
-
+    content.push(
+        Element::new(ids.next(), Widget::Panel)
+            .class("welcome-card")
+            .children(vec![mode_row, contrast_row, chroma_row, modkey_row]),
+    );
     let mut reset_button = Element::action_button(
         BTN_RESET_DEFAULTS,
         "Reset to defaults",
@@ -795,38 +735,18 @@ fn page_customise(ids: &mut IdGen, view: &PageView<'_>) -> Vec<Element> {
     reset_button.tooltip =
         Some("Resets only Theme mode, Contrast, Color accent, and Primary modifier above".into());
 
-    let actions_card = Element::new(ids.next(), Widget::Panel)
-        .class("welcome-card")
-        .layout(Layout::new().gap(8.0))
-        .children(vec![
-            Element::caption(
-                ids.next(),
-                "Reset to defaults restores only the four welcome options above and leaves your other desktop settings untouched. Open Knave Settings for wallpapers, status bar, input devices, window rules, and dock.",
-            )
-            .class("muted"),
-            Element::new(ids.next(), Widget::Panel)
-                .without_surface()
-                .layout(Layout {
-                    flow: Flow::Row,
-                    justify: Justify::SpaceBetween,
-                    align: Align::Center,
-                    gap: 10.0,
-                    ..Default::default()
-                })
-                .children(vec![
-                    reset_button,
-                    Element::action_button(
-                        BTN_OPEN_SETTINGS,
-                        "Open Knave Settings",
-                        ButtonVariant::Primary,
-                    ),
-                ]),
-        ]);
-
-    content.push(appearance_card);
-    content.push(modkey_card);
-    content.push(actions_card);
-
+    content.push(grid(
+        ids,
+        2,
+        vec![
+            reset_button,
+            Element::action_button(
+                BTN_OPEN_SETTINGS,
+                "Open Knave Settings",
+                ButtonVariant::Primary,
+            ),
+        ],
+    ));
     if let Some(status) = view.status {
         content.push(Element::new(ids.next(), Widget::Text(status.into())).class(
             if view.status_is_error {
@@ -841,83 +761,59 @@ fn page_customise(ids: &mut IdGen, view: &PageView<'_>) -> Vec<Element> {
 }
 
 fn page_help(ids: &mut IdGen, view: &PageView<'_>) -> Vec<Element> {
-    let header = page_heading(
-        ids,
-        "Help & resources",
-        "Guides, keyboard references, and community links for getting the most out of Knave.",
-    );
-
-    let links_grid = Element::new(ids.next(), Widget::Panel)
-        .without_surface()
-        .layout(Layout {
-            flow: Flow::Grid { columns: 2 },
-            gap: 12.0,
-            ..Default::default()
-        })
-        .children(vec![
-            resource_card(
-                ids,
-                LINK_GETTING_STARTED,
-                "Getting Started",
-                "Walkthrough of desktop concepts, Overview, workspaces, and companion apps.",
-                "Open Getting Started guide",
-                "https://knave-de.github.io/introduction/getting-started/",
-            ),
-            resource_card(
-                ids,
-                LINK_SHORTCUTS,
-                "Keyboard Shortcuts",
-                "Complete cheat sheet for navigation, window tiling, and media keys.",
-                "Open Keyboard Shortcuts",
-                "https://knave-de.github.io/desktop/shortcuts/",
-            ),
-            resource_card(
-                ids,
-                LINK_CONFIG,
-                "Configuration Guide",
-                "Reference for desktop appearance, window rules, gestures, and shell styling.",
-                "Open Configuration Guide",
-                "https://knave-de.github.io/desktop/configuration/",
-            ),
-            resource_card(
-                ids,
-                LINK_GITHUB,
-                "GitHub & Issues",
-                "Browse source code, release notes, or report issues with the desktop.",
-                "Open GitHub repository",
-                "https://github.com/knave-de/knave/issues",
-            ),
-        ]);
-
-    let settings_card = Element::new(ids.next(), Widget::Panel)
-        .class("welcome-card")
-        .layout(Layout {
-            flow: Flow::Row,
-            justify: Justify::SpaceBetween,
-            align: Align::Center,
-            gap: 14.0,
-            ..Default::default()
-        })
-        .children(vec![
-            Element::new(ids.next(), Widget::Panel)
-                .without_surface()
-                .layout(Layout::new().gap(4.0))
-                .children(vec![
-                    Element::heading(ids.next(), "Ready to explore", HeadingLevel::H3),
-                    Element::caption(
-                        ids.next(),
-                        "You can reopen Knave Welcome anytime from Overview by searching for Knave Welcome.",
-                    )
-                    .class("muted"),
-                ]),
-            Element::action_button(
-                BTN_OPEN_SETTINGS,
-                "Open Knave Settings",
-                ButtonVariant::Secondary,
-            ),
-        ]);
-
-    let mut content = vec![header, links_grid, settings_card];
+    let cards = [
+        (
+            LINK_GETTING_STARTED,
+            "Getting Started",
+            "https://knave-de.github.io/introduction/getting-started/",
+        ),
+        (
+            LINK_SHORTCUTS,
+            "Keyboard Shortcuts",
+            "https://knave-de.github.io/desktop/shortcuts/",
+        ),
+        (
+            LINK_CONFIG,
+            "Configuration Guide",
+            "https://knave-de.github.io/desktop/configuration/",
+        ),
+        (
+            LINK_GITHUB,
+            "GitHub Issues",
+            "https://github.com/knave-de/knave/issues",
+        ),
+    ]
+    .into_iter()
+    .map(|(id, label, target)| {
+        Element::new(ids.next(), Widget::Panel)
+            .class("welcome-card")
+            .layout(Layout {
+                height: Length::Px(76.),
+                justify: Justify::Center,
+                align: Align::Center,
+                ..Default::default()
+            })
+            .children(vec![
+                Element::new(
+                    id,
+                    Widget::Link {
+                        label: label.into(),
+                        target: target.into(),
+                    },
+                )
+                .layout(Layout::new().width(Length::Auto)),
+            ])
+    })
+    .collect();
+    let mut content = vec![
+        heading(ids, "Help & resources"),
+        grid(ids, 2, cards),
+        Element::action_button(
+            BTN_OPEN_SETTINGS,
+            "Open Knave Settings",
+            ButtonVariant::Secondary,
+        ),
+    ];
     if let Some(status) = view.status {
         content.push(Element::new(ids.next(), Widget::Text(status.into())).class(
             if view.status_is_error {
@@ -928,75 +824,6 @@ fn page_help(ids: &mut IdGen, view: &PageView<'_>) -> Vec<Element> {
         ));
     }
     content
-}
-
-fn page_heading(ids: &mut IdGen, title: &str, subtitle: &str) -> Element {
-    Element::new(ids.next(), Widget::Panel)
-        .without_surface()
-        .layout(Layout::new().gap(4.0))
-        .children(vec![
-            Element::heading(ids.next(), title, HeadingLevel::H1),
-            Element::new(ids.next(), Widget::Text(subtitle.into())).class("muted"),
-        ])
-}
-
-fn summary_card(ids: &mut IdGen, title: &str, body: &str) -> Element {
-    Element::new(ids.next(), Widget::Panel)
-        .class("welcome-card")
-        .layout(Layout::new().gap(6.0))
-        .children(vec![
-            Element::heading(ids.next(), title, HeadingLevel::H3),
-            Element::new(ids.next(), Widget::Text(body.into())).class("muted"),
-        ])
-}
-
-fn feature_card(
-    ids: &mut IdGen,
-    title: &str,
-    description: &str,
-    shortcut: Option<(&str, bool)>,
-) -> Element {
-    let mut children = vec![
-        Element::heading(ids.next(), title, HeadingLevel::H3),
-        Element::new(ids.next(), Widget::Text(description.into())).class("muted"),
-    ];
-    if let Some((keys, custom)) = shortcut {
-        children.push(key_badges(ids, keys, custom));
-    }
-
-    Element::new(ids.next(), Widget::Panel)
-        .class("welcome-card")
-        .layout(Layout::new().gap(6.0))
-        .children(children)
-}
-
-fn live_check_row(ids: &mut IdGen, done: bool, label: &str, keys: &str, custom: bool) -> Element {
-    let mark = if done { "[Done]" } else { "[Try]" };
-    let mark_class = if done { "check-done" } else { "check-pending" };
-    Element::new(ids.next(), Widget::Panel)
-        .class("shortcut-row")
-        .layout(Layout {
-            flow: Flow::Row,
-            justify: Justify::SpaceBetween,
-            align: Align::Center,
-            gap: 10.0,
-            ..Default::default()
-        })
-        .children(vec![
-            Element::new(ids.next(), Widget::Panel)
-                .without_surface()
-                .layout(Layout {
-                    flow: Flow::Row,
-                    align: Align::Center,
-                    gap: 8.0,
-                    ..Default::default()
-                })
-                .children(vec![
-                    Element::new(ids.next(), Widget::Text(mark.into())).class(mark_class),
-                    Element::new(ids.next(), Widget::Text(label.into())),
-                ]),
-            key_badges(ids, keys, custom),
-        ])
 }
 
 fn shortcut_group_card(ids: &mut IdGen, group: &ShortcutGroup) -> Element {
@@ -1037,6 +864,7 @@ fn key_badges(ids: &mut IdGen, keys: &str, custom: bool) -> Element {
         .without_surface()
         .layout(Layout {
             flow: Flow::Row,
+            width: Length::Auto,
             align: Align::Center,
             gap: 6.0,
             ..Default::default()
@@ -1060,6 +888,7 @@ fn selector_row(ids: &mut IdGen, label: &str, base_id: u64, options: &[(&str, bo
                 .without_surface()
                 .layout(Layout {
                     flow: Flow::Row,
+                    width: Length::Px(378.),
                     align: Align::Center,
                     gap: 8.0,
                     ..Default::default()
@@ -1083,30 +912,6 @@ fn selector_row(ids: &mut IdGen, label: &str, base_id: u64, options: &[(&str, bo
         ])
 }
 
-fn resource_card(
-    ids: &mut IdGen,
-    link_id: u64,
-    title: &str,
-    summary: &str,
-    link_label: &str,
-    target: &str,
-) -> Element {
-    Element::new(ids.next(), Widget::Panel)
-        .class("welcome-card")
-        .layout(Layout::new().gap(8.0))
-        .children(vec![
-            Element::heading(ids.next(), title, HeadingLevel::H3),
-            Element::new(ids.next(), Widget::Text(summary.into())).class("muted"),
-            Element::new(
-                link_id,
-                Widget::Link {
-                    label: link_label.into(),
-                    target: target.into(),
-                },
-            ),
-        ])
-}
-
 fn describe_gestures(settings: &WelcomeSettings) -> String {
     let mut horizontal = Some(GestureAction::Workspace);
     let mut vertical = Some(GestureAction::Overview);
@@ -1118,14 +923,40 @@ fn describe_gestures(settings: &WelcomeSettings) -> String {
             }
         }
     }
-    let describe_action = |action: Option<GestureAction>, dir: &str| match action {
-        Some(GestureAction::Workspace) => format!("3-finger {dir} swipe switches workspaces"),
-        Some(GestureAction::Overview) => format!("3-finger {dir} swipe opens Overview"),
-        Some(GestureAction::None) | None => format!("3-finger {dir} swipe passes to apps"),
+    let action = |a| match a {
+        Some(GestureAction::Workspace) => "workspaces",
+        Some(GestureAction::Overview) => "Overview",
+        _ => "apps",
     };
     format!(
-        "{}; {}.",
-        describe_action(horizontal, "horizontal"),
-        describe_action(vertical, "vertical")
+        "Across: {} · Up/down: {}",
+        action(horizontal),
+        action(vertical)
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn playground_preserves_selection_and_split_across_layout_changes() {
+        let mut demo = Playground::new(62);
+        assert!(demo.activate(PANE + 2));
+        assert!(demo.activate(SWAP));
+        assert_eq!(demo.order, [2, 1, 0]);
+        assert!(demo.activate(FLOAT));
+        assert!(demo.activate(MAXIMIZE));
+        assert!(!demo.activate(COUNT));
+        assert!(demo.activate(MAXIMIZE));
+        assert!(demo.floating);
+        assert!(demo.activate(FLOAT));
+        assert!(demo.activate(PANE));
+        assert!(demo.activate(COUNT));
+        assert_eq!(demo.selected, 2);
+        assert_eq!(demo.count, 2);
+        assert!(demo.activate(COUNT));
+        assert_eq!(demo.count, 3);
+        assert_eq!(demo.split, 0.62);
+    }
 }
