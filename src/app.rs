@@ -40,11 +40,16 @@ pub struct WelcomeApp {
     watcher: Option<LiveWatcher>,
     show_all_shortcuts: bool,
     light_theme: bool,
+    starred_github: bool,
     status: Option<String>,
     status_is_error: bool,
     config_warning: Option<String>,
     logo_dark: Option<UiImage>,
     logo_light: Option<UiImage>,
+    github_dark: Option<UiImage>,
+    github_light: Option<UiImage>,
+    star_outline: Option<UiImage>,
+    star_filled: Option<UiImage>,
 }
 
 impl WelcomeApp {
@@ -63,12 +68,17 @@ impl WelcomeApp {
         let light_theme = desktop_config.appearance.theme == ConfigTheme::Light;
         let logo_dark = assets::logo_image(false);
         let logo_light = assets::logo_image(true);
+        let github_dark = assets::github_icon(false);
+        let github_light = assets::github_icon(true);
+        let star_outline = assets::star_icon(false);
+        let star_filled = assets::star_icon(true);
 
         let demo = pages::Playground::new(settings.master_percent);
         let view = PageView {
             page: 0,
             demo: &demo,
             light_theme,
+            starred_github: false,
             settings: &settings,
             shortcuts: &shortcuts,
             live: &LiveChecklist::default(),
@@ -78,6 +88,10 @@ impl WelcomeApp {
             config_warning: config_warning.as_deref(),
             logo_dark: logo_dark.as_ref(),
             logo_light: logo_light.as_ref(),
+            github_dark: github_dark.as_ref(),
+            github_light: github_light.as_ref(),
+            star_outline: star_outline.as_ref(),
+            star_filled: star_filled.as_ref(),
         };
 
         let mut scene = Scene::new(pages::build_scene_root(&view))?;
@@ -98,11 +112,16 @@ impl WelcomeApp {
             watcher: None,
             show_all_shortcuts: false,
             light_theme,
+            starred_github: false,
             status: None,
             status_is_error: false,
             config_warning,
             logo_dark,
             logo_light,
+            github_dark,
+            github_light,
+            star_outline,
+            star_filled,
         })
     }
 
@@ -111,6 +130,7 @@ impl WelcomeApp {
             page: self.page,
             demo: &self.demo,
             light_theme: self.light_theme,
+            starred_github: self.starred_github,
             settings: &self.settings,
             shortcuts: &self.shortcuts,
             live: &self.live,
@@ -120,6 +140,10 @@ impl WelcomeApp {
             config_warning: self.config_warning.as_deref(),
             logo_dark: self.logo_dark.as_ref(),
             logo_light: self.logo_light.as_ref(),
+            github_dark: self.github_dark.as_ref(),
+            github_light: self.github_light.as_ref(),
+            star_outline: self.star_outline.as_ref(),
+            star_filled: self.star_filled.as_ref(),
         };
         self.scene.replace(pages::build_scene_root(&view))?;
         Ok(())
@@ -425,6 +449,7 @@ impl Application for WelcomeApp {
                 self.open_settings_app()?;
             }
             Action::Activated(ElementId(BTN_STAR_GITHUB)) => {
+                self.starred_github = true;
                 self.open_external_link(GITHUB_REPO_URL, ctx)?;
             }
             Action::OpenLink(_, target) => {
@@ -648,6 +673,7 @@ mod tests {
                 page,
                 demo: &app.demo,
                 light_theme: false,
+                starred_github: false,
                 settings: &app.settings,
                 shortcuts: &app.shortcuts,
                 live: &live,
@@ -657,6 +683,10 @@ mod tests {
                 config_warning: None,
                 logo_dark: app.logo_dark.as_ref(),
                 logo_light: app.logo_light.as_ref(),
+                github_dark: app.github_dark.as_ref(),
+                github_light: app.github_light.as_ref(),
+                star_outline: app.star_outline.as_ref(),
+                star_filled: app.star_filled.as_ref(),
             };
             let root = pages::build_scene_root(&view);
             let mut texts = Vec::new();

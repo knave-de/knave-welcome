@@ -34,7 +34,6 @@ pub const LINK_GETTING_STARTED: u64 = 400;
 pub const LINK_SHORTCUTS: u64 = 401;
 pub const LINK_CONFIG: u64 = 402;
 pub const LINK_GITHUB: u64 = 403;
-pub const LINK_STAR_GITHUB: u64 = 404;
 
 pub const GITHUB_REPO_URL: &str = "https://github.com/knave-de/knave";
 
@@ -166,12 +165,58 @@ pub const STYLESHEET: &str = "
     font-weight: 600;
     color: var(--text-secondary);
 }
+.github-star-btn {
+    background-color: var(--surface-raised);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 0px;
+}
+.github-star-btn:hover {
+    background-color: var(--surface-hover);
+    border: 1px solid #e3b341;
+}
+.github-star-btn-starred {
+    background-color: var(--surface-selected);
+    border: 1px solid #e3b341;
+    border-radius: 8px;
+    padding: 0px;
+}
+.github-star-main {
+    padding: 7px 12px;
+}
+.github-star-cap {
+    border-left: 1px solid var(--border-strong);
+    padding: 7px 11px;
+}
+.github-star-label {
+    font-size: 13px;
+    font-weight: 600;
+}
+.github-pill {
+    background-color: var(--surface-sunken);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 1px 7px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+.github-pill-starred {
+    background-color: var(--surface-sunken);
+    border: 1px solid #e3b341;
+    border-radius: 999px;
+    padding: 1px 7px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #e3b341;
+}
 ";
 
 pub struct PageView<'a> {
     pub page: usize,
     pub demo: &'a Playground,
     pub light_theme: bool,
+    pub starred_github: bool,
     pub settings: &'a WelcomeSettings,
     pub shortcuts: &'a ShortcutsCatalog,
     pub live: &'a LiveChecklist,
@@ -181,6 +226,10 @@ pub struct PageView<'a> {
     pub config_warning: Option<&'a str>,
     pub logo_dark: Option<&'a UiImage>,
     pub logo_light: Option<&'a UiImage>,
+    pub github_dark: Option<&'a UiImage>,
+    pub github_light: Option<&'a UiImage>,
+    pub star_outline: Option<&'a UiImage>,
+    pub star_filled: Option<&'a UiImage>,
 }
 
 struct IdGen(u64);
@@ -370,25 +419,8 @@ fn page_welcome(ids: &mut IdGen, view: &PageView<'_>) -> Vec<Element> {
         })
         .collect(),
     );
-    let star_link = Element::new(ids.next(), Widget::Panel)
-        .without_surface()
-        .layout(Layout {
-            flow: Flow::Row,
-            justify: Justify::Center,
-            align: Align::Center,
-            ..Default::default()
-        })
-        .children(vec![
-            Element::new(
-                LINK_STAR_GITHUB,
-                Widget::Link {
-                    label: "Star on GitHub".into(),
-                    target: GITHUB_REPO_URL.into(),
-                },
-            )
-            .layout(Layout::new().width(Length::Auto)),
-        ]);
-    let mut content = vec![hero, shortcuts, star_link];
+    let star_button = github_star_button(ids, view);
+    let mut content = vec![hero, shortcuts, star_button];
     if let Some(status) = view.status {
         content.push(
             Element::new(ids.next(), Widget::Text(status.into()))
@@ -844,27 +876,23 @@ fn page_help(ids: &mut IdGen, view: &PageView<'_>) -> Vec<Element> {
     let mut content = vec![
         heading(ids, "Help & resources"),
         grid(ids, 2, cards),
-        grid(
-            ids,
-            2,
-            vec![
-                Element::action_button(
-                    BTN_OPEN_SETTINGS,
-                    "Open Knave Settings",
-                    ButtonVariant::Secondary,
-                ),
-                Element::action_button(BTN_STAR_GITHUB, "Star on GitHub", ButtonVariant::Secondary),
-            ],
+        Element::action_button(
+            BTN_OPEN_SETTINGS,
+            "Open Knave Settings",
+            ButtonVariant::Secondary,
         ),
+        github_star_button(ids, view),
     ];
     if let Some(status) = view.status {
-        content.push(Element::new(ids.next(), Widget::Text(status.into())).class(
-            if view.status_is_error {
-                "status-error"
-            } else {
-                "status-notice"
-            },
-        ));
+        content.push(
+            Element::new(ids.next(), Widget::Text(status.into()))
+                .class(if view.status_is_error {
+                    "status-error"
+                } else {
+                    "status-notice"
+                })
+                .class("centered"),
+        );
     }
     content
 }
@@ -895,6 +923,129 @@ fn shortcut_row_el(ids: &mut IdGen, row: &ShortcutRow) -> Element {
             Element::new(ids.next(), Widget::Text(row.label.clone())),
             key_badges(ids, &row.keys, row.custom),
         ])
+}
+
+fn github_star_button(ids: &mut IdGen, view: &PageView<'_>) -> Element {
+    let star_img = if view.starred_github {
+        view.star_filled.cloned()
+    } else {
+        view.star_outline.cloned()
+    }
+    .or_else(|| assets::star_icon(view.starred_github));
+
+    let github_img = if view.light_theme {
+        view.github_light.or(view.github_dark).cloned()
+    } else {
+        view.github_dark.or(view.github_light).cloned()
+    }
+    .or_else(|| assets::github_icon(view.light_theme));
+
+    let image_style = ImageStyle {
+        fit: ImageFit::Contain,
+        opacity: 1.0,
+        corner_radius: 0.0,
+    };
+
+    let mut main_children = Vec::new();
+    if let Some(star) = star_img {
+        main_children.push(
+            Element::new(ids.next(), Widget::Image(star, image_style)).layout(
+                Layout::new()
+                    .width(Length::Px(16.0))
+                    .height(Length::Px(16.0)),
+            ),
+        );
+    }
+    main_children.push(
+        Element::new(
+            ids.next(),
+            Widget::Text(
+                if view.starred_github {
+                    "Starred!"
+                } else {
+                    "Star on GitHub"
+                }
+                .into(),
+            ),
+        )
+        .class("github-star-label")
+        .layout(Layout::new().width(Length::Auto)),
+    );
+    main_children.push(
+        Element::badge(
+            ids.next(),
+            if view.starred_github { "Thanks!" } else { "+1" },
+        )
+        .class(if view.starred_github {
+            "github-pill-starred"
+        } else {
+            "github-pill"
+        })
+        .layout(Layout::new().width(Length::Auto)),
+    );
+
+    let main_part = Element::new(ids.next(), Widget::Panel)
+        .without_surface()
+        .class("github-star-main")
+        .layout(Layout {
+            flow: Flow::Row,
+            width: Length::Auto,
+            height: Length::Auto,
+            align: Align::Center,
+            gap: 7.0,
+            ..Default::default()
+        })
+        .children(main_children);
+
+    let mut cap_children = Vec::new();
+    if let Some(gh) = github_img {
+        cap_children.push(
+            Element::new(ids.next(), Widget::Image(gh, image_style)).layout(
+                Layout::new()
+                    .width(Length::Px(16.0))
+                    .height(Length::Px(16.0)),
+            ),
+        );
+    }
+    let cap_part = Element::new(ids.next(), Widget::Panel)
+        .class("github-star-cap")
+        .layout(Layout {
+            flow: Flow::Row,
+            width: Length::Auto,
+            height: Length::Auto,
+            align: Align::Center,
+            justify: Justify::Center,
+            ..Default::default()
+        })
+        .children(cap_children);
+
+    let mut button = Element::action_button(BTN_STAR_GITHUB, "", ButtonVariant::Secondary)
+        .class(if view.starred_github {
+            "github-star-btn-starred"
+        } else {
+            "github-star-btn"
+        })
+        .layout(Layout {
+            flow: Flow::Row,
+            width: Length::Auto,
+            height: Length::Auto,
+            align: Align::Center,
+            gap: 0.0,
+            ..Default::default()
+        })
+        .children(vec![main_part, cap_part]);
+    button.semantics.name = Some("Star Knave on GitHub".into());
+    button.tooltip = Some("Star knave-de/knave on GitHub".into());
+
+    Element::new(ids.next(), Widget::Panel)
+        .without_surface()
+        .layout(Layout {
+            flow: Flow::Row,
+            justify: Justify::Center,
+            align: Align::Center,
+            ..Default::default()
+        })
+        .children(vec![button])
 }
 
 fn annotate_first_super(keys: &str, explained: &mut bool) -> String {
@@ -1071,6 +1222,7 @@ mod tests {
             page: 1,
             demo: &demo,
             light_theme: false,
+            starred_github: false,
             settings: &settings,
             shortcuts: &shortcuts,
             live: &live,
@@ -1080,6 +1232,10 @@ mod tests {
             config_warning: None,
             logo_dark: None,
             logo_light: None,
+            github_dark: None,
+            github_light: None,
+            star_outline: None,
+            star_filled: None,
         };
         let root = build_scene_root(&view);
         let mut texts = Vec::new();
@@ -1098,6 +1254,11 @@ mod tests {
             .find_map(|child| find_element(child, id))
     }
 
+    fn count_images(element: &Element) -> usize {
+        let self_count = usize::from(matches!(element.widget, Widget::Image(..)));
+        self_count + element.children.iter().map(count_images).sum::<usize>()
+    }
+
     #[test]
     fn first_and_last_pages_expose_star_on_github() {
         let cfg = knave_config::Config::default();
@@ -1106,10 +1267,11 @@ mod tests {
         let demo = Playground::new(settings.master_percent);
         let live = LiveChecklist::default();
 
-        let first_view = PageView {
+        let base_view = PageView {
             page: 0,
             demo: &demo,
             light_theme: false,
+            starred_github: false,
             settings: &settings,
             shortcuts: &shortcuts,
             live: &live,
@@ -1119,25 +1281,34 @@ mod tests {
             config_warning: None,
             logo_dark: None,
             logo_light: None,
+            github_dark: None,
+            github_light: None,
+            star_outline: None,
+            star_filled: None,
         };
-        let first_root = build_scene_root(&first_view);
-        let first_link = find_element(&first_root, LINK_STAR_GITHUB)
-            .expect("first page should include Star on GitHub link");
-        assert!(matches!(
-            &first_link.widget,
-            Widget::Link { label, target } if label == "Star on GitHub" && target == GITHUB_REPO_URL
-        ));
 
-        let last_view = PageView {
-            page: 4,
-            ..first_view
-        };
-        let last_root = build_scene_root(&last_view);
-        let last_btn = find_element(&last_root, BTN_STAR_GITHUB)
-            .expect("last page should include Star on GitHub button");
-        assert!(matches!(
-            &last_btn.widget,
-            Widget::Button(label) if label == "Star on GitHub"
-        ));
+        for page in [0, 4] {
+            let root = build_scene_root(&PageView { page, ..base_view });
+            let btn = find_element(&root, BTN_STAR_GITHUB)
+                .expect("page should include Star on GitHub split button");
+            let mut texts = Vec::new();
+            collect_texts(btn, &mut texts);
+            assert!(texts.iter().any(|t| t == "Star on GitHub"));
+            assert!(texts.iter().any(|t| t == "+1"));
+            assert_eq!(count_images(btn), 2);
+
+            let starred_root = build_scene_root(&PageView {
+                page,
+                starred_github: true,
+                ..base_view
+            });
+            let starred_btn = find_element(&starred_root, BTN_STAR_GITHUB)
+                .expect("starred page should include Star on GitHub split button");
+            let mut starred_texts = Vec::new();
+            collect_texts(starred_btn, &mut starred_texts);
+            assert!(starred_texts.iter().any(|t| t == "Starred!"));
+            assert!(starred_texts.iter().any(|t| t == "Thanks!"));
+            assert_eq!(count_images(starred_btn), 2);
+        }
     }
 }
