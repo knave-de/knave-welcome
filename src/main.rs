@@ -71,7 +71,7 @@ fn run(args: &[String]) -> Result<ExitCode, String> {
                 .min_size([680.0, 500.0])
                 .app_id("de.knave.Welcome")
                 .theme_provider(Arc::new(DesktopTheme));
-            if let Some(icon) = assets::window_icon() {
+            if let Some(icon) = assets::window_icon(app.is_light_theme()) {
                 options = options.icon(icon);
             }
             knave_app::run_with_options(options, app).map_err(|error| error.to_string())?;
