@@ -45,7 +45,7 @@ resolves to, or `none`), `knave_ui`, `target`, `distro`, `distro_version`.
 
 Pre-compiled `linux-x86_64` binaries are published through GitHub Releases (never crates.io):
 
-- **Nightly** (`0.0.1-nightly.<YYYYMMDD>.<run_number>`): scheduled every 6 hours on new commits and manually dispatchable; publishes GitHub Pre-releases.
+- **Nightly**: built together with Knave and the other desktop components by the coordinated nightly in [knave-de/knave](https://github.com/knave-de/knave) and published in its rolling `nightly` pre-release; this repository has no nightly of its own.
 - **Stable** (`vX.Y.Z`): manual tag release; CI requires crates.io releases for `knave-ui`/`knave-app` and immutable `vX.Y.Z` Git tags (or crates.io releases) for internal `knave-*` libraries.
 
 ## License
