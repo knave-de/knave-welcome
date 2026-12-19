@@ -27,6 +27,20 @@ Or install system-wide (defaults to `PREFIX=/usr/local`, `SYSCONFDIR=/etc`):
 
 Both `./scripts/install.sh` and precompiled release `install.sh` honor `XDG_BIN_HOME`, `XDG_DATA_HOME`, and `XDG_CONFIG_HOME` for `--user` installs (or `PREFIX` and `SYSCONFDIR` for `--system` installs).
 
+### Release tarball
+
+`knave-welcome-<tag>-linux-x86_64.tar.gz` ships a prebuilt `install.sh` and a
+`BUILDINFO` file (`scripts/package-release.sh <tag>` builds both). Run
+`./install.sh [--user | --system] [--uninstall]`; `--user` is the default and
+nothing prompts except `sudo` for `--system` when needed. `--uninstall` removes
+exactly the files an install of that mode writes and needs only `install.sh`
+and `BUILDINFO`. Unknown flags exit with status 2.
+
+`BUILDINFO` holds `key=value` lines in this order: `name`, `version`, `tag`,
+`commit`, `knave_core` (the knave-de/knave tag or rev every `knave-*` git crate
+resolves to, or `none`), `knave_ui`, `target`, `distro`, `distro_version`.
+`scripts/check-release-package.sh` smoke-tests packaging, install and uninstall.
+
 ## Release channels
 
 Pre-compiled `linux-x86_64` binaries are published through GitHub Releases (never crates.io):
