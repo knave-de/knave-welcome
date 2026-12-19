@@ -65,7 +65,7 @@ impl WelcomeApp {
         } else {
             ShortcutsCatalog::from_config(&desktop_config)
         };
-        let light_theme = desktop_config.appearance.theme == ConfigTheme::Light;
+        let light_theme = desktop_config.appearance.effective_theme().is_light();
         let logo_dark = assets::logo_image(false);
         let logo_light = assets::logo_image(true);
         let github_dark = assets::github_icon(false);
@@ -192,7 +192,7 @@ impl WelcomeApp {
         self.desktop_config = next_config;
         self.settings = WelcomeSettings::from_config(&self.desktop_config);
         self.config_warning = None;
-        self.light_theme = self.desktop_config.appearance.theme == ConfigTheme::Light;
+        self.light_theme = self.desktop_config.appearance.effective_theme().is_light();
         if let Ok(selection) = theme::selection_for_config(&self.desktop_config) {
             let _ = self.scene.set_theme_policy_stylesheets(
                 selection.policy,
