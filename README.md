@@ -10,22 +10,9 @@
 4. **Optional customisation** — Instant-apply theme mode, contrast, color accent, and primary modifier (`Super` / `Alt`), plus a scoped **Reset to defaults** control and link to **Knave Settings**.
 5. **Help & resources** — Links to Getting Started, Keyboard Shortcuts, Configuration Guide, and GitHub.
 
-## Build and install
+## Installation
 
-Requires Rust edition 2024, Linux with Wayland or X11, and a working wgpu adapter.
-
-```sh
-cargo build --release --locked
-./scripts/install.sh --user
-```
-
-Or install system-wide (defaults to `PREFIX=/usr/local`, `SYSCONFDIR=/etc`):
-
-```sh
-./scripts/install.sh --system
-```
-
-Both `./scripts/install.sh` and precompiled release `install.sh` honor `XDG_BIN_HOME`, `XDG_DATA_HOME`, and `XDG_CONFIG_HOME` for `--user` installs (or `PREFIX` and `SYSCONFDIR` for `--system` installs).
+Install Knave and its companion apps with the [desktop installation guide](https://knave-de.github.io/introduction/getting-started/), or install components manually from their release archives.
 
 ### Release tarball
 
