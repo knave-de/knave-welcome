@@ -601,7 +601,7 @@ mod tests {
         let cfg = dir.path().join("config.toml");
         fs::write(
             &cfg,
-            "# keep me\n[appearance.theme]\ntheme = 'ocean'\n[compositor]\nmaster_percent = 62\n",
+            "# keep me\n[appearance.theme]\ntheme = 'ocean'\n[compositor.layout]\nmaster_percent = 62\n",
         )
         .unwrap();
         let mut app =

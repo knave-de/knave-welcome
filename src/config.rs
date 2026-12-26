@@ -38,7 +38,7 @@ impl WelcomeSettings {
             chroma: config.appearance.chroma,
             modkey: normalize_modkey(&config.compositor.modkey),
             bar_position: config.shell.bar.position,
-            master_percent: config.compositor.master_percent,
+            master_percent: config.compositor.layout.master_percent,
             gestures: config.compositor.gesture.bind.clone(),
         }
     }
@@ -348,7 +348,7 @@ extra_flag = true
 theme = 'my-custom-theme'
 mode = 'dark'
 
-[compositor]
+[compositor.layout]
 master_percent = 60
 
 [[compositor.bind]]
@@ -377,7 +377,7 @@ args = ['fuzzel']
         assert_eq!(saved_cfg.appearance.chroma, ChromaPreference::Monochrome);
         assert_eq!(saved_cfg.compositor.modkey, "Alt");
         assert_eq!(saved_cfg.appearance.theme_name, "my-custom-theme");
-        assert_eq!(saved_cfg.compositor.master_percent, 60);
+        assert_eq!(saved_cfg.compositor.layout.master_percent, 60);
         assert_eq!(saved_cfg.compositor.bind.len(), 1);
 
         let text = fs::read_to_string(&path).unwrap();
@@ -394,7 +394,7 @@ args = ['fuzzel']
         assert_eq!(reset_cfg.compositor.modkey, "Super");
         // Unrelated user settings MUST stay untouched by Reset to defaults.
         assert_eq!(reset_cfg.appearance.theme_name, "my-custom-theme");
-        assert_eq!(reset_cfg.compositor.master_percent, 60);
+        assert_eq!(reset_cfg.compositor.layout.master_percent, 60);
         assert_eq!(reset_cfg.compositor.bind.len(), 1);
 
         let reset_text = fs::read_to_string(&path).unwrap();
@@ -427,7 +427,7 @@ args = ['fuzzel']
     fn invalid_config_is_not_overwritten_on_save_or_reset() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("config.toml");
-        let broken = "[compositor]\nmaster_percent = 999\n";
+        let broken = "[compositor.layout]\nmaster_percent = 999\n";
         fs::write(&path, broken).unwrap();
         let store = ConfigStore::AtPath(path.clone());
 
