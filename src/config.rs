@@ -44,7 +44,7 @@ impl WelcomeSettings {
     }
 
     pub fn is_at_welcome_defaults(&self) -> bool {
-        self.theme_mode == Theme::System
+        self.theme_mode == Theme::default()
             && self.contrast == ContrastPreference::Standard
             && self.chroma == ChromaPreference::FullColor
             && self.modkey.eq_ignore_ascii_case("Super")
@@ -157,11 +157,11 @@ impl ConfigStore {
             .with_user_source(&candidate)
             .map_err(|error| error.to_string())?;
 
-        if after_removal.config().appearance.theme != Theme::System {
+        if after_removal.config().appearance.theme != Theme::default() {
             set_nested_value(
                 &mut edited,
                 &["appearance", "theme", "mode"],
-                value(Theme::System.as_str()),
+                value(Theme::default().as_str()),
             )?;
         }
         if after_removal.config().appearance.contrast != ContrastPreference::Standard {
@@ -388,7 +388,7 @@ args = ['fuzzel']
         assert!(text.contains("args = ['fuzzel']"));
 
         let reset_cfg = store.reset_welcome_defaults().unwrap();
-        assert_eq!(reset_cfg.appearance.theme, Theme::System);
+        assert_eq!(reset_cfg.appearance.theme, Theme::default());
         assert_eq!(reset_cfg.appearance.contrast, ContrastPreference::Standard);
         assert_eq!(reset_cfg.appearance.chroma, ChromaPreference::FullColor);
         assert_eq!(reset_cfg.compositor.modkey, "Super");
@@ -480,7 +480,7 @@ args = ['fuzzel']
 
         let reset = ConfigStore::Default.reset_welcome_defaults().unwrap();
         assert_eq!(reset.compositor.modkey, "Super");
-        assert_eq!(reset.appearance.theme, Theme::System);
+        assert_eq!(reset.appearance.theme, Theme::default());
         assert!(WelcomeSettings::from_config(&reset).is_at_welcome_defaults());
 
         unsafe {

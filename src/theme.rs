@@ -98,18 +98,6 @@ mod tests {
     }
 
     #[test]
-    fn system_mode_resolves_to_knave_effective_dark() {
-        let policy = policy_for_appearance(&appearance(
-            ConfigTheme::System,
-            ContrastPreference::Standard,
-            ChromaPreference::FullColor,
-        ));
-        assert_eq!(policy.scheme, Theme::Dark);
-        assert_eq!(policy.contrast, Contrast::Standard);
-        assert_eq!(policy.chroma, Chroma::FullColor);
-    }
-
-    #[test]
     fn explicit_modes_resolve_to_matching_scheme() {
         for (mode, expected) in [
             (ConfigTheme::Dark, Theme::Dark),
