@@ -407,13 +407,13 @@ impl Application for WelcomeApp {
                 self.render()?;
             }
             Action::Activated(ElementId(id))
-                if (THEME_MODE_BASE..THEME_MODE_BASE + 3).contains(&id) =>
+                if (THEME_MODE_BASE..THEME_MODE_BASE + 2).contains(&id) =>
             {
                 let mut next = self.settings.clone();
-                next.theme_mode = match id - THEME_MODE_BASE {
-                    0 => ConfigTheme::System,
-                    1 => ConfigTheme::Dark,
-                    _ => ConfigTheme::Light,
+                next.theme_mode = if id == THEME_MODE_BASE {
+                    ConfigTheme::Dark
+                } else {
+                    ConfigTheme::Light
                 };
                 self.save_updated_settings(next, "Updated theme mode.")?;
             }
@@ -608,8 +608,8 @@ mod tests {
             WelcomeApp::new(false, None, ConfigStore::AtPath(cfg.clone()), false).unwrap();
         let mut ctx = AppContext::headless([880.0, 620.0], 1.0);
 
-        // Select Light theme (THEME_MODE_BASE + 2) and Alt modkey (MODKEY_BASE + 1).
-        app.action(Action::Activated(ElementId(THEME_MODE_BASE + 2)), &mut ctx)
+        // Select Light theme (THEME_MODE_BASE + 1) and Alt modkey (MODKEY_BASE + 1).
+        app.action(Action::Activated(ElementId(THEME_MODE_BASE + 1)), &mut ctx)
             .unwrap();
         app.action(Action::Activated(ElementId(MODKEY_BASE + 1)), &mut ctx)
             .unwrap();

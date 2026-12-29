@@ -1,5 +1,5 @@
 use knave_config::{
-    ChromaPreference, ContrastPreference, Theme as ConfigTheme,
+    ChromaPreference, ContrastPreference,
     bar::BarPosition,
     gesture::{GestureAction, GestureDirection},
 };
@@ -747,9 +747,8 @@ fn page_customise(ids: &mut IdGen, view: &PageView<'_>) -> Vec<Element> {
         "Theme mode",
         THEME_MODE_BASE,
         &[
-            ("System", view.settings.theme_mode == ConfigTheme::System),
-            ("Dark", view.settings.theme_mode == ConfigTheme::Dark),
-            ("Light", view.settings.theme_mode == ConfigTheme::Light),
+            ("Dark", !view.settings.theme_mode.is_light()),
+            ("Light", view.settings.theme_mode.is_light()),
         ],
     );
     let contrast_row = selector_row(
